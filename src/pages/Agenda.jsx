@@ -6,6 +6,7 @@ import ScheduleFilters from '../components/ScheduleFilters';
 import { Loader, Plus, X } from 'lucide-react';
 import '../components/CustomCalendar.css';
 import '../components/ScheduleList.css';
+import { chaveDia } from '../utils/datas';
 import './Agenda.css';
 
 const ArrowLeft = () => <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M15 18L9 12L15 6" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/></svg>;
@@ -38,7 +39,7 @@ const Agenda = () => {
     if (schedules) {
       for (const schedule of schedules) {
         // O `schedule.start` já vem como um objeto Date válido do DataContext
-        const dateString = schedule.start.toISOString().split('T')[0];
+        const dateString = chaveDia(schedule.start);
         if (!map.has(dateString)) {
           map.set(dateString, []);
         }
@@ -82,13 +83,14 @@ const Agenda = () => {
   };
 
   const handleDelete = async (scheduleId) => {
+    if (!window.confirm('Excluir este agendamento?')) return;
     try { await deleteSchedule(scheduleId); } catch (error) { console.error("Falha ao excluir:", error); }
   };
 
   const filteredSchedules = useMemo(() => {
     if (!selectedDate) return [];
     
-    const dateStr = selectedDate.toISOString().split('T')[0];
+    const dateStr = chaveDia(selectedDate);
     const daySchedules = schedulesByDay.get(dateStr) || [];
 
     return daySchedules.filter(s => {
@@ -111,7 +113,7 @@ const Agenda = () => {
     
     for (let d = 1; d <= daysInMonth; d++) {
       const date = new Date(year, month, d);
-      const dateString = date.toISOString().split('T')[0];
+      const dateString = chaveDia(date);
       const daySchedules = schedulesByDay.get(dateString) || [];
 
       const isToday = date.toDateString() === today.toDateString();

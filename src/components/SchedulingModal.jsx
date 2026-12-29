@@ -5,6 +5,7 @@ import Select from 'react-select';
 import { useData } from '../contexts/DataContext';
 import { Timestamp } from 'firebase/firestore';
 import { X, ArrowRight, ArrowLeft } from 'lucide-react';
+import { chaveDia, buscarConflito } from '../utils/datas';
 import './SchedulingModal.css';
 
 Modal.setAppElement('#root');
@@ -117,7 +118,7 @@ const Stepper = ({ currentStep }) => {
 };
 
 const SchedulingModal = ({ isOpen, onClose, onSave, schedule, selectedDate }) => {
-  const { clients, services, serviceCategories } = useData();
+  const { clients, services, serviceCategories, schedules } = useData();
   
   const [step, setStep] = useState(1);
   const [isCreatingClient, setIsCreatingClient] = useState(false);
@@ -150,7 +151,7 @@ const SchedulingModal = ({ isOpen, onClose, onSave, schedule, selectedDate }) =>
             newClientPhone: '',
             serviceCategory: currentCategory ? { value: currentCategory.id, label: currentCategory.name } : null,
             serviceSubclass: schedule?.serviceId ? { value: schedule.serviceId, label: `${schedule.serviceName} - ${duration} min` } : null,
-            date: initialDate.toISOString().split('T')[0],
+            date: chaveDia(initialDate),
             startTime: scheduleDate ? scheduleDate.toTimeString().slice(0, 5) : '09:00',
             status: schedule?.status || 'pending',
         };
@@ -237,6 +238,12 @@ const SchedulingModal = ({ isOpen, onClose, onSave, schedule, selectedDate }) =>
     const duration = selectedService.duration || 0;
     const endDateTime = new Date(startDateTime.getTime() + (duration * 60000));
     
+    const conflito = buscarConflito(schedules, startDateTime, endDateTime, schedule?.id);
+    if (conflito) {
+      setInternalError(`Horário ocupado por ${conflito.clientName} (${conflito.start.toTimeString().slice(0, 5)} às ${conflito.end.toTimeString().slice(0, 5)}).`);
+      return;
+    }
+
     let clientInfo = {};
     if (formData.isNewClient) {
         clientInfo = {

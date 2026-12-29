@@ -1,5 +1,5 @@
 {
-  "name": "myapp",
+  "name": "sistema-salao",
   "private": true,
   "version": "0.0.0",
   "type": "module",
@@ -7,7 +7,9 @@
     "dev": "vite",
     "build": "vite build",
     "lint": "eslint .",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "test": "node --test tests/datas.test.js",
+    "test:regras": "firebase emulators:exec --only firestore --project demo-salao \"node --test tests/regras.test.js\""
   },
   "dependencies": {
     "@mantine/core": "^8.3.10",
@@ -15,11 +17,7 @@
     "@mantine/hooks": "^8.3.10",
     "@mantine/notifications": "^8.3.10",
     "@tabler/icons-react": "^3.36.0",
-    "dotenv": "^17.2.3",
     "firebase": "^12.6.0",
-    "firebase-admin": "^13.6.0",
-    "firebase-tools": "^15.0.0",
-    "jwt-decode": "^4.0.0",
     "lucide-react": "^0.555.0",
     "prop-types": "^15.8.1",
     "react": "^19.2.0",
@@ -33,6 +31,7 @@
   },
   "devDependencies": {
     "@eslint/js": "^9.39.1",
+    "@firebase/rules-unit-testing": "^5.0.2",
     "@types/react": "^19.2.5",
     "@types/react-dom": "^19.2.3",
     "@types/react-modal": "^3.16.3",
@@ -41,8 +40,9 @@
     "eslint-plugin-react": "^7.37.5",
     "eslint-plugin-react-hooks": "^7.0.1",
     "eslint-plugin-react-refresh": "^0.4.24",
+    "firebase-admin": "^13.6.0",
+    "firebase-tools": "^15.0.0",
     "globals": "^16.5.0",
-    "node-fetch": "^2.7.0",
     "vite": "^7.2.4",
     "vite-plugin-eslint": "^1.8.1"
   }

@@ -10,7 +10,6 @@ import Modal from 'react-modal';
 
 import App from './App';
 import { AuthProvider } from './contexts/AuthContext';
-import { SidebarProvider } from './contexts/SidebarContext';
 import { ThemeProvider } from './contexts/ThemeContext';
 import { DataProvider } from './contexts/DataContext';
 import './index.css';
@@ -55,9 +54,7 @@ root.render(
       <ThemeProvider>
         <AuthProvider>
           <DataProvider>
-            <SidebarProvider>
-              <App />
-            </SidebarProvider>
+            <App />
           </DataProvider>
         </AuthProvider>
       </ThemeProvider>

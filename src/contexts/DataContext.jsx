@@ -20,7 +20,6 @@ export const DataProvider = ({ children }) => {
   const [clients, setClients] = useState([]);
   const [services, setServices] = useState([]);
   const [serviceCategories, setServiceCategories] = useState([]);
-  const [users, setUsers] = useState([]); // Estado para usuários
   const [loading, setLoading] = useState(true);
   
   const initialLoadDone = useRef(false);
@@ -31,7 +30,6 @@ export const DataProvider = ({ children }) => {
       setClients([]);
       setServices([]);
       setServiceCategories([]);
-      setUsers([]); // Limpa usuários no logout
       setLoading(true);
       initialLoadDone.current = false;
       return;
@@ -41,27 +39,21 @@ export const DataProvider = ({ children }) => {
     initialLoadDone.current = false;
     
     const collectionsToLoad = {
-      schedules: { setter: setSchedules, isPrivate: true },
-      clients: { setter: setClients, isPrivate: true },
-      services: { setter: setServices, isPrivate: false },
-      service_categories: { setter: setServiceCategories, isPrivate: false },
-      users: { setter: setUsers, isPrivate: false }, // Adiciona a coleção de usuários
+      schedules: setSchedules,
+      clients: setClients,
+      services: setServices,
+      service_categories: setServiceCategories,
     };
     const collectionNames = Object.keys(collectionsToLoad);
     const loadedCollections = new Set();
 
-    const unsubs = Object.entries(collectionsToLoad).map(([name, config]) => {
-      let q;
-      if (config.isPrivate) {
-        q = query(collection(db, name), where("userId", "==", currentUser.uid));
-      } else {
-        q = collection(db, name);
-      }
+    const unsubs = Object.entries(collectionsToLoad).map(([name, setter]) => {
+      const q = query(collection(db, name), where("userId", "==", currentUser.uid));
 
       return onSnapshot(q, 
         (snapshot) => {
           const data = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
-          config.setter(data);
+          setter(data);
 
           if (!initialLoadDone.current) {
             loadedCollections.add(name);
@@ -121,12 +113,12 @@ export const DataProvider = ({ children }) => {
   const updateClient = (id, data) => updateDoc(doc(db, 'clients', id), data);
   const deleteClient = (id) => deleteDoc(doc(db, 'clients', id));
 
-  const addService = (data) => addDoc(collection(db, 'services'), data);
+  const addService = (data) => addDoc(collection(db, 'services'), { ...data, userId: currentUser.uid });
   const updateService = (id, data) => updateDoc(doc(db, 'services', id), data);
   const deleteService = (id) => deleteDoc(doc(db, 'services', id));
   
   const addServiceCategory = async (categoryName) => {
-    const docRef = await addDoc(collection(db, 'service_categories'), { name: categoryName });
+    const docRef = await addDoc(collection(db, 'service_categories'), { name: categoryName, userId: currentUser.uid });
     return docRef.id;
   };
 
@@ -168,15 +160,11 @@ export const DataProvider = ({ children }) => {
   const addSchedule = (data) => handleScheduleSave(data);
   const updateSchedule = (id, data) => handleScheduleSave({ ...data, id });
 
-  // Função para atualizar dados de um usuário (ex: role)
-  const updateUser = (id, data) => updateDoc(doc(db, 'users', id), data);
-
   const value = {
     schedules: enrichedSchedules,
     clients,
     services,
     serviceCategories,
-    users, // Exporta os usuários
     loading,
     addSchedule,
     updateSchedule,
@@ -188,7 +176,6 @@ export const DataProvider = ({ children }) => {
     updateService,
     deleteService,
     addServiceCategory,
-    updateUser, // Exporta a função de update
   };
 
   return <DataContext.Provider value={value}>{children}</DataContext.Provider>;

@@ -1,6 +1,6 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { auth, db, googleProvider } from '../firebase';
-import { doc, getDoc, setDoc, updateDoc } from 'firebase/firestore';
+import { doc, setDoc, updateDoc } from 'firebase/firestore';
 import { 
     createUserWithEmailAndPassword, 
     signInWithEmailAndPassword, 
@@ -17,8 +17,6 @@ export const useAuth = () => {
     return useContext(AuthContext);
 };
 
-const SUPER_ADMIN_EMAIL = 'admin@gmail.com';
-
 export const AuthProvider = ({ children }) => {
     const [currentUser, setCurrentUser] = useState(null);
     const [isAdmin, setIsAdmin] = useState(false);
@@ -27,7 +25,6 @@ export const AuthProvider = ({ children }) => {
     // Função para criar/atualizar o documento do usuário no Firestore
     const updateUserDocument = async (user) => {
         const userDocRef = doc(db, 'users', user.uid);
-        const userDoc = await getDoc(userDocRef);
 
         const userData = {
             uid: user.uid,
@@ -37,23 +34,12 @@ export const AuthProvider = ({ children }) => {
             lastLogin: new Date().toISOString(),
         };
 
-        // Mantém o status de admin se já existir, para não sobrescrever
-        if (userDoc.exists() && userDoc.data().isAdmin) {
-            userData.isAdmin = true;
-        }
-
         await setDoc(userDocRef, userData, { merge: true });
         return userData; // Retorna os dados do usuário atualizados
     };
 
-    // Função para atualizar os dados do usuário (usada pelo Admin)
-    const adminUpdateUser = async (uid, data) => {
-        const userDocRef = doc(db, 'users', uid);
-        // O ideal seria chamar um backend seguro para atualizar o e-mail no Firebase Auth.
-        // Por simplicidade, estamos atualizando apenas o documento do Firestore.
-        // Nota: Isso não muda o e-mail de login do usuário.
-        await updateDoc(userDocRef, data);
-    };
+    // Admin só altera o nome de exibição; as regras do banco impedem o resto.
+    const adminUpdateUser = (uid, { displayName }) => updateDoc(doc(db, 'users', uid), { displayName });
 
     // Função para enviar e-mail de redefinição de senha
     const sendAdminPasswordResetEmail = (email) => {
@@ -64,18 +50,15 @@ export const AuthProvider = ({ children }) => {
     useEffect(() => {
         const unsubscribe = onAuthStateChanged(auth, async (user) => {
             if (user) {
-                // Atualiza o documento do usuário no Firestore a cada login
-                const appUser = await updateUserDocument(user);
-
-                // Lógica do Super Admin
-                if (user.email === SUPER_ADMIN_EMAIL) {
-                    const userDocRef = doc(db, 'users', user.uid);
-                    await setDoc(userDocRef, { isAdmin: true }, { merge: true });
-                    setIsAdmin(true);
-                } else {
-                    setIsAdmin(appUser.isAdmin || false);
+                try {
+                    await updateUserDocument(user);
+                    const token = await user.getIdTokenResult();
+                    setIsAdmin(token.claims.admin === true);
+                } catch (error) {
+                    console.error('Erro ao carregar o perfil:', error);
+                    setIsAdmin(false);
                 }
-                
+
                 setCurrentUser(user);
 
             } else {

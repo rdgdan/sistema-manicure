@@ -85,25 +85,23 @@ Esta é a etapa mais importante. Você precisa criar um projeto no Firebase para
         *   Inicie no **modo de produção** (production mode) para maior segurança e clique em Avançar.
         *   Escolha um local para o seu servidor e clique em "Ativar".
 
-### 4. Configurando o Primeiro Administrador
+## Banco de dados e administrador
 
-Para ter acesso ao painel de administração, você precisa definir um "Super Administrador".
+1. Publique as regras do banco (obrigatório): `npx firebase deploy --only firestore:rules --project SEU_PROJETO`
+2. Para tornar alguém administrador, baixe a chave da conta de serviço (não coloque no repositório) e rode:
 
-1.  **Abra o Contexto de Autenticação:**
-    *   Navegue até `src/contexts/AuthContext.jsx`.
+```bash
+export GOOGLE_APPLICATION_CREDENTIALS=/caminho/da/chave.json
+node scripts/admin.mjs conceder email@exemplo.com
+```
 
-2.  **Altere o E-mail do Super Admin:**
-    *   Encontre a constante `SUPER_ADMIN_EMAIL` e altere o valor para o seu e-mail principal. Este será o primeiro e principal administrador do sistema.
+3. Quem já usava o sistema precisa atribuir um dono aos serviços e categorias antigos:
+   `node scripts/migrar-dados.mjs email@exemplo.com` (simula) e depois com `--gravar`.
 
-    ```javascript
-    // Em src/contexts/AuthContext.jsx
-    const SUPER_ADMIN_EMAIL = 'seu-email@exemplo.com'; // <-- MUDE ESTA LINHA
-    ```
+## Testes
 
-3.  **Faça Login pela Primeira Vez:**
-    *   Inicie a aplicação (`npm run dev`).
-    *   Cadastre-se e faça login com o e-mail que você definiu como `SUPER_ADMIN_EMAIL`.
-    *   O sistema automaticamente concederá privilégios de administrador a esta conta. A partir daí, você poderá promover outros usuários pelo painel de administração.
+- `npm test`
+- `npm run test:regras` (usa o emulador do Firestore; precisa de Java)
 
 ### 5. Personalizando os E-mails (Branding do Cliente)
 

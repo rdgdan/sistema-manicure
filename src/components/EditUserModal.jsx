@@ -30,7 +30,7 @@ const EditUserModal = ({ isOpen, onClose, user, onUserUpdate }) => {
     setError('');
 
     try {
-        const updatedData = { displayName, email };
+        const updatedData = { displayName };
         await adminUpdateUser(user.id, updatedData);
         onUserUpdate({ id: user.id, data: updatedData });
         onClose();
@@ -87,8 +87,8 @@ const EditUserModal = ({ isOpen, onClose, user, onUserUpdate }) => {
         value={email}
         onChange={(e) => setEmail(e.target.value)}
         mb="lg"
-        disabled={loading}
-        description="Alterar este campo não muda o e-mail de login, apenas a exibição no sistema."
+        disabled
+        description="O e-mail de login não pode ser alterado aqui."
       />
 
       <Group justify="space-between">

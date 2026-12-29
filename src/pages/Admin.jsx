@@ -1,8 +1,8 @@
 import React, { useState, useEffect } from 'react';
-import { Table, Button, Group, Title, Container, Loader, Center, Switch, Avatar, Text } from '@mantine/core';
-import { IconPencil, IconTrash } from '@tabler/icons-react';
+import { Table, Button, Group, Title, Container, Loader, Center, Avatar, Text } from '@mantine/core';
+import { IconPencil } from '@tabler/icons-react';
 import { db } from '../firebase';
-import { collection, getDocs, doc, updateDoc, deleteDoc } from 'firebase/firestore';
+import { collection, getDocs } from 'firebase/firestore';
 import EditUserModal from '../components/EditUserModal'; // Importa o novo modal
 
 const AdminPage = () => {
@@ -45,28 +45,6 @@ const AdminPage = () => {
     fetchUsers(); // Re-busca os dados para garantir consistência
   };
 
-  const toggleAdminStatus = async (userId, currentStatus) => {
-    const userDocRef = doc(db, 'users', userId);
-    try {
-      await updateDoc(userDocRef, { isAdmin: !currentStatus });
-      setUsers(users.map(u => u.id === userId ? { ...u, isAdmin: !currentStatus } : u));
-    } catch (error) {
-      console.error("Erro ao atualizar status de admin:", error);
-    }
-  };
-
-  const deleteUser = async (userId) => {
-    if (window.confirm('Tem certeza que deseja excluir este usuário? Esta ação é irreversível.')) {
-      const userDocRef = doc(db, 'users', userId);
-      try {
-        await deleteDoc(userDocRef);
-        setUsers(users.filter(u => u.id !== userId));
-      } catch (error) {
-        console.error("Erro ao excluir usuário:", error);
-      }
-    }
-  };
-
   if (loading) {
     return <Center style={{ height: '100%' }}><Loader color="violet" /></Center>;
   }
@@ -83,14 +61,6 @@ const AdminPage = () => {
         </Group>
       </Table.Td>
       <Table.Td>
-        <Switch
-          checked={user.isAdmin || false}
-          onChange={() => toggleAdminStatus(user.id, user.isAdmin)}
-          label={user.isAdmin ? 'Admin' : 'Usuário'}
-          color="violet"
-        />
-      </Table.Td>
-      <Table.Td>
         <Group gap="sm">
           {/* Botão para abrir o modal de edição */}
           <Button 
@@ -101,15 +71,6 @@ const AdminPage = () => {
             onClick={() => handleOpenEditModal(user)}
           >
             Editar
-          </Button>
-          <Button 
-            variant="light" 
-            color="red" 
-            size="xs" 
-            leftSection={<IconTrash size={14} />} 
-            onClick={() => deleteUser(user.id)}
-          >
-            Excluir
           </Button>
         </Group>
       </Table.Td>
@@ -126,7 +87,6 @@ const AdminPage = () => {
         <Table.Thead>
           <Table.Tr>
             <Table.Th>Usuário</Table.Th>
-            <Table.Th>Função</Table.Th>
             <Table.Th>Ações</Table.Th>
           </Table.Tr>
         </Table.Thead>
