@@ -6,20 +6,86 @@ service cloud.firestore {
     function admin() { return logado() && request.auth.token.admin == true; }
     function meu(dados) { return logado() && dados.userId == request.auth.uid; }
 
+    // Campos gravados nesta operação. Na edição só os alterados são validados,
+    // para que documentos antigos continuem editáveis.
+    function novos() { return request.resource.data.keys(); }
+    function mudados() { return request.resource.data.diff(resource.data).affectedKeys(); }
+
+    function texto(campos, c, max) {
+      return !(c in campos) || (request.resource.data[c] is string && request.resource.data[c].size() <= max);
+    }
+    function positivo(campos, c) {
+      return !(c in campos) || (request.resource.data[c] is number && request.resource.data[c] >= 0);
+    }
+    function data(campos, c) { return !(c in campos) || request.resource.data[c] is timestamp; }
+
     match /users/{uid} {
+      // O perfil só aceita o e-mail verdadeiro do login, para não enganar o administrador.
+      function perfilValido(campos) {
+        return request.resource.data.get('uid', uid) == uid
+          && (!('email' in campos) || request.resource.data.email == request.auth.token.get('email', null))
+          && (request.resource.data.get('displayName', null) == null || texto(campos, 'displayName', 200))
+          && (request.resource.data.get('photoURL', null) == null || texto(campos, 'photoURL', 2000))
+          && texto(campos, 'lastLogin', 40);
+      }
+
       allow read: if logado() && (request.auth.uid == uid || admin());
-      allow create: if logado() && request.auth.uid == uid && !('isAdmin' in request.resource.data);
-      allow update: if logado() && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['isAdmin', 'uid'])
-                    && (request.auth.uid == uid
-                        || (admin() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['displayName'])));
+      allow create: if logado() && request.auth.uid == uid
+                    && novos().hasOnly(['uid', 'email', 'displayName', 'photoURL', 'lastLogin'])
+                    && perfilValido(novos());
+      allow update: if logado() && (
+                      (request.auth.uid == uid
+                        && mudados().hasOnly(['uid', 'email', 'displayName', 'photoURL', 'lastLogin'])
+                        && perfilValido(mudados()))
+                      || (admin() && mudados().hasOnly(['displayName']) && texto(mudados(), 'displayName', 200)));
     }
 
     // Cada conta é um estabelecimento e só enxerga o que é dela.
-    match /{colecao}/{id} {
-      allow read, delete: if colecao in ['clients', 'schedules', 'services', 'service_categories'] && meu(resource.data);
-      allow create: if colecao in ['clients', 'schedules', 'services', 'service_categories'] && meu(request.resource.data);
-      allow update: if colecao in ['clients', 'schedules', 'services', 'service_categories']
-                    && meu(resource.data) && meu(request.resource.data);
+    // Coleções não listadas aqui são negadas.
+    match /clients/{id} {
+      function valido(campos) {
+        return campos.hasOnly(['userId', 'name', 'phone', 'email', 'createdAt'])
+          && texto(campos, 'name', 200) && texto(campos, 'phone', 40) && texto(campos, 'email', 254)
+          && data(campos, 'createdAt');
+      }
+      allow read, delete: if meu(resource.data);
+      allow create: if meu(request.resource.data) && 'name' in novos() && valido(novos());
+      allow update: if meu(resource.data) && meu(request.resource.data) && valido(mudados());
+    }
+
+    match /schedules/{id} {
+      function valido(campos) {
+        return campos.hasOnly(['userId', 'clientId', 'serviceId', 'serviceName', 'start', 'end', 'price', 'status'])
+          && texto(campos, 'clientId', 128) && texto(campos, 'serviceId', 128) && texto(campos, 'serviceName', 200)
+          && data(campos, 'start') && data(campos, 'end') && positivo(campos, 'price')
+          && (!('status' in campos) || request.resource.data.status in ['pending', 'paid']);
+      }
+      allow read, delete: if meu(resource.data);
+      allow create: if meu(request.resource.data) && novos().hasAll(['clientId', 'start', 'end']) && valido(novos())
+                    && request.resource.data.end >= request.resource.data.start;
+      allow update: if meu(resource.data) && meu(request.resource.data) && valido(mudados())
+                    && (!mudados().hasAny(['start', 'end']) || request.resource.data.end >= request.resource.data.start);
+    }
+
+    match /services/{id} {
+      function valido(campos) {
+        return campos.hasOnly(['userId', 'name', 'price', 'duration', 'categoryId', 'isAvailable'])
+          && texto(campos, 'name', 200) && texto(campos, 'categoryId', 128)
+          && positivo(campos, 'price') && positivo(campos, 'duration')
+          && (!('isAvailable' in campos) || request.resource.data.isAvailable is bool);
+      }
+      allow read, delete: if meu(resource.data);
+      allow create: if meu(request.resource.data) && 'name' in novos() && valido(novos());
+      allow update: if meu(resource.data) && meu(request.resource.data) && valido(mudados());
+    }
+
+    match /service_categories/{id} {
+      function valido(campos) {
+        return campos.hasOnly(['userId', 'name']) && texto(campos, 'name', 100);
+      }
+      allow read, delete: if meu(resource.data);
+      allow create: if meu(request.resource.data) && 'name' in novos() && valido(novos());
+      allow update: if meu(resource.data) && meu(request.resource.data) && valido(mudados());
     }
   }
 }

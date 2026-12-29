@@ -16,6 +16,11 @@ export default [
   // Configuração recomendada do Eslint-plugin-js
   pluginJs.configs.recommended,
   {
+    // Scripts e testes rodam no Node, não no navegador
+    files: ["scripts/**", "tests/**"],
+    languageOptions: { globals: globals.node },
+  },
+  {
     // Configurações específicas do React
     ...pluginReactConfig, // Usa a configuração recomendada do React
     settings: {

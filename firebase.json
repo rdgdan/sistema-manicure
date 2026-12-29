@@ -1,4 +1,4 @@
 {
   "firestore": { "rules": "firestore.rules" },
-  "emulators": { "firestore": { "port": 8180 } }
+  "emulators": { "firestore": { "port": 8180 }, "auth": { "port": 9099 } }
 }

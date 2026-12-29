@@ -24,7 +24,7 @@ Siga estes passos para configurar o ambiente de desenvolvimento e conectar a apl
 
 ### 1. Pré-requisitos
 
-- **Node.js:** Versão 20.x ou superior.
+- **Node.js:** Versão 22 ou superior (24 para `npm run test:regras`).
 - **Conta no Firebase:** [Crie uma conta gratuita no Firebase](https://firebase.google.com/).
 
 ### 2. Clonar e Instalar
@@ -97,6 +97,14 @@ node scripts/admin.mjs conceder email@exemplo.com
 
 3. Quem já usava o sistema precisa atribuir um dono aos serviços e categorias antigos:
    `node scripts/migrar-dados.mjs email@exemplo.com` (simula) e depois com `--gravar`.
+
+4. Para conferir quem é administrador: `node scripts/admin.mjs listar`
+
+## Segurança
+
+- Nunca deixe as regras do Firestore em modo de teste (`allow read, write: if true`).
+- Ao criar um campo novo em clientes, agendamentos, serviços ou categorias, inclua-o em `firestore.rules`, senão a gravação é recusada.
+- Os cabeçalhos HTTP (CSP etc.) ficam em `vercel.json`. Um domínio externo novo precisa ser liberado ali.
 
 ## Testes
 

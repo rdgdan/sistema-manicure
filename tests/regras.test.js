@@ -1,7 +1,7 @@
 import test, { before, after } from 'node:test';
 import { readFileSync } from 'node:fs';
 import { initializeTestEnvironment, assertFails, assertSucceeds } from '@firebase/rules-unit-testing';
-import { doc, getDoc, setDoc, updateDoc, deleteDoc, collection, getDocs, query, where } from 'firebase/firestore';
+import { doc, getDoc, setDoc, updateDoc, deleteDoc, collection, getDocs, query, where, serverTimestamp } from 'firebase/firestore';
 
 let env;
 before(async () => {
@@ -41,4 +41,31 @@ test('só admin vê os outros usuários', async () => {
 });
 test('sem login não acessa nada', async () => {
   await assertFails(getDoc(doc(env.unauthenticatedContext().firestore(), 'clients/c1')));
+});
+
+test('o app consegue gravar o que os formulários enviam', async () => {
+  const db = como('ana', { email: 'ana@exemplo.com' });
+  const inicio = new Date(2026, 0, 10, 10);
+  const fim = new Date(2026, 0, 10, 11);
+  await assertSucceeds(setDoc(doc(db, 'users/ana'), { uid: 'ana', email: 'ana@exemplo.com', displayName: 'Ana', photoURL: null, lastLogin: 'x' }, { merge: true }));
+  await assertSucceeds(setDoc(doc(db, 'clients/n1'), { userId: 'ana', name: 'Bia', phone: '', email: '', createdAt: serverTimestamp() }));
+  await assertSucceeds(setDoc(doc(db, 'service_categories/cat1'), { userId: 'ana', name: 'Unhas' }));
+  await assertSucceeds(setDoc(doc(db, 'services/n2'), { userId: 'ana', name: 'Gel', price: 50.5, duration: 60, categoryId: 'cat1', isAvailable: true }));
+  await assertSucceeds(setDoc(doc(db, 'schedules/a1'), { userId: 'ana', clientId: 'n1', serviceId: 'n2', serviceName: 'Gel', start: inicio, end: fim, price: 50.5, status: 'pending' }));
+  await assertSucceeds(updateDoc(doc(db, 'schedules/a1'), { status: 'paid' }));
+});
+test('dados inválidos são recusados', async () => {
+  const db = como('ana', { email: 'ana@exemplo.com' });
+  await assertFails(updateDoc(doc(db, 'users/ana'), { email: 'outra@exemplo.com' }));
+  await assertFails(setDoc(doc(db, 'clients/x'), { userId: 'ana', name: 'x'.repeat(201) }));
+  await assertFails(setDoc(doc(db, 'clients/x'), { userId: 'ana', name: 'x', extra: 1 }));
+  await assertFails(updateDoc(doc(db, 'services/s1'), { price: -1 }));
+  await assertFails(setDoc(doc(db, 'schedules/x'), { userId: 'ana', clientId: 'c1', start: new Date(2026, 0, 2), end: new Date(2026, 0, 1) }));
+  await assertFails(setDoc(doc(db, 'outra/x'), { userId: 'ana' }));
+});
+test('documento antigo com campo fora do padrão continua editável', async () => {
+  await env.withSecurityRulesDisabled(async (ctx) => {
+    await setDoc(doc(ctx.firestore(), 'clients/velho'), { userId: 'ana', name: 'V', anotacao: 'antiga' });
+  });
+  await assertSucceeds(updateDoc(doc(como('ana'), 'clients/velho'), { name: 'Novo' }));
 });
